@@ -556,8 +556,11 @@ class AppointmentController extends AppBaseController
                 return redirect()->back();
             }
         } elseif (getLogInUser()->hasRole('patient')) {
-            $patient = Appointment::whereId($appointment->id)->wherePatientId(getLogInUser()->patient->id);
-            if (! $patient->exists()) {
+            $loggedInPatient = getLogInUser()->patient;
+            $patient = $loggedInPatient
+                ? Appointment::whereId($appointment->id)->wherePatientId($loggedInPatient->id)
+                : null;
+            if (! $patient || ! $patient->exists()) {
                 if (request()->expectsJson()) {
                     return response()->json([
                         'success' => false,
