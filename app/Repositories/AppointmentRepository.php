@@ -160,14 +160,15 @@ class AppointmentRepository extends BaseRepository
                 ->where('doctor_id', $input['doctor_id'])
                 ->first();
 
-            if ($serviceDoctor) {
+            if ($serviceDoctor && ! is_null($serviceDoctor->price)) {
                 // Use the price from the ServiceDoctor record
                 $input['payable_amount'] = $serviceDoctor->price;
+            } elseif (empty($input['payable_amount'])) {
+                $service = Service::whereId($input['service_id'])->first();
+                if ($service) {
+                    $input['payable_amount'] = $service->charges;
+                }
             }
-            $input['from_time'];
-            $input['to_time'];
-            $input['from_time_type'];
-            $input['to_time_type'];
 
             $appointment = Appointment::create($input);
             $patient = Patient::whereId($input['patient_id'])->with('user')->first();
@@ -468,12 +469,9 @@ class AppointmentRepository extends BaseRepository
      */
     public function showAppointment($input)
     {
-        $data['data'] = Appointment::with(['patient.user', 'doctor.user', 'services'])->findOrFail($input['id']);
+        $data['data'] = Appointment::with(['patient.user', 'doctor.user', 'doctor.specializations', 'services', 'prescriptions'])->findOrFail($input['id']);
         $data['transactionStatus'] = Transaction::whereAppointmentId($data['data']->appointment_unique_id)->exists();
 
-        if (request()->expectsJson()) {
-            return response()->json($data);
-        }
         return $data;
     }
 
@@ -483,11 +481,8 @@ class AppointmentRepository extends BaseRepository
      */
     public function showDoctorAppointment($appointment)
     {
-        $data['data'] = Appointment::with(['patient.user', 'doctor.user', 'services'])->findOrFail($appointment->id);
+        $data['data'] = Appointment::with(['patient.user', 'doctor.user', 'doctor.specializations', 'services', 'prescriptions'])->findOrFail($appointment->id);
 
-        if (request()->expectsJson()) {
-            return response()->json($data);
-        }
         return $data;
     }
 

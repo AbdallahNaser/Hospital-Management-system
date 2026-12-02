@@ -309,34 +309,48 @@ class AppointmentController extends AppBaseController
 
     public function getAllComingAppointmentsForPatient()
     {
-        // Step 2: Get the authenticated user
         $user = Auth::user();
 
-        if (!$user) {
-            // Handle the case where the user is not authenticated
+        if (! $user) {
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized.',
+                ], 401);
+            }
+
             return abort(401, 'Unauthorized');
         }
 
-        // Step 3: Retrieve the authenticated user's ID
-        $userId = $user->id;
+        $patient = Patient::where('user_id', $user->id)->first();
 
-        // Step 4: Use the authenticated user's ID to find the doctor's ID
-        $patient = Patient::where('user_id', $userId)->first();
+        if (! $patient) {
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Patient not found.',
+                ], 404);
+            }
 
-        if (!$patient) {
-            // Handle the case where a doctor with the user's ID is not found
-            return abort(404, 'Doctor not found');
+            return abort(404, 'Patient not found');
         }
 
-        // Step 5: Retrieve all coming appointments for the doctor
-        $currentDate = now();
+        $currentDate = Carbon::today()->toDateString();
 
         $appointments = $patient->appointments()
-        ->where('date', '>', $currentDate->toDateString()) // Exclude today and earlier
-        ->get();
+            ->with(['doctor.user', 'doctor.specializations', 'patient.user', 'services'])
+            ->whereDate('date', '>=', $currentDate)
+            ->whereNotIn('status', [Appointment::CANCELLED, Appointment::CHECK_OUT])
+            ->orderBy('date', 'asc')
+            ->orderBy('from_time', 'asc')
+            ->get();
 
         if (request()->expectsJson()) {
-            return response()->json($appointments);
+            return response()->json([
+                'success' => true,
+                'message' => 'Upcoming appointments retrieved successfully.',
+                'data' => $appointments,
+            ], 200);
         }
 
         return $appointments;
@@ -531,12 +545,26 @@ class AppointmentController extends AppBaseController
     {
         if (getLogInUser()->hasRole('doctor')) {
             $doctor = Appointment::whereId($appointment->id)->whereDoctorId(getLogInUser()->doctor->id);
-            if (!$doctor->exists()) {
+            if (! $doctor->exists()) {
+                if (request()->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'You are not authorized to view this appointment.',
+                    ], 403);
+                }
+
                 return redirect()->back();
             }
         } elseif (getLogInUser()->hasRole('patient')) {
             $patient = Appointment::whereId($appointment->id)->wherePatientId(getLogInUser()->patient->id);
-            if (!$patient->exists()) {
+            if (! $patient->exists()) {
+                if (request()->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'You are not authorized to view this appointment.',
+                    ], 403);
+                }
+
                 return redirect()->back();
             }
         }
@@ -544,6 +572,13 @@ class AppointmentController extends AppBaseController
         $appointment = $this->appointmentRepository->showAppointment($appointment);
 
         if (empty($appointment)) {
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('messages.flash.appointment_not_found'),
+                ], 404);
+            }
+
             Flash::error(__('messages.flash.appointment_not_found'));
 
             if (getLogInUser()->hasRole('patient')) {
@@ -553,16 +588,18 @@ class AppointmentController extends AppBaseController
             }
         }
 
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Appointment details retrieved successfully.',
+                'data' => $appointment['data'],
+                'transactionStatus' => $appointment['transactionStatus'],
+            ], 200);
+        }
+
         if (getLogInUser()->hasRole('patient')) {
-            if (request()->expectsJson()) {
-                return response()->json(['appointment' => $appointment]);
-            } else {
-                return view('patient_appointments.show')->with('appointment', $appointment);
-            }
+            return view('patient_appointments.show')->with('appointment', $appointment);
         } else {
-            if (request()->expectsJson()) {
-                return response()->json(['appointment' => $appointment]);
-            }
             return view('appointments.show')->with('appointment', $appointment);
         }
     }
@@ -668,7 +705,11 @@ class AppointmentController extends AppBaseController
         $appointment = $this->appointmentRepository->showDoctorAppointment($appointment);
 
         if (request()->expectsJson()) {
-            return response()->json(['appointment' => $appointment]);
+            return response()->json([
+                'success' => true,
+                'message' => 'Appointment details retrieved successfully.',
+                'data' => $appointment['data'],
+            ], 200);
         }
 
         return view('doctor_appointment.show', compact('appointment'));
