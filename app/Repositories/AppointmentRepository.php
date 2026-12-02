@@ -469,7 +469,7 @@ class AppointmentRepository extends BaseRepository
      */
     public function showAppointment($input)
     {
-        $data['data'] = Appointment::with(['patient.user', 'doctor.user', 'doctor.specializations', 'services', 'prescriptions'])->findOrFail($input['id']);
+        $data['data'] = Appointment::with(['patient.user', 'doctor.user', 'doctor.specializations', 'services', 'transaction', 'prescriptions'])->findOrFail($input['id']);
         $data['transactionStatus'] = Transaction::whereAppointmentId($data['data']->appointment_unique_id)->exists();
 
         return $data;
@@ -481,7 +481,7 @@ class AppointmentRepository extends BaseRepository
      */
     public function showDoctorAppointment($appointment)
     {
-        $data['data'] = Appointment::with(['patient.user', 'doctor.user', 'doctor.specializations', 'services', 'prescriptions'])->findOrFail($appointment->id);
+        $data['data'] = Appointment::with(['patient.user', 'doctor.user', 'doctor.specializations', 'services', 'transaction', 'prescriptions'])->findOrFail($appointment->id);
 
         return $data;
     }

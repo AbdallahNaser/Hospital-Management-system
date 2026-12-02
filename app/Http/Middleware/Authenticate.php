@@ -26,7 +26,7 @@ class Authenticate extends Middleware
     {
         $this->authenticate($request, $guards);
 
-        App::setLocale(Auth::user()->language);
+        App::setLocale(Auth::user()->language ?? config('app.locale', 'en'));
 
         return $next($request);
     }

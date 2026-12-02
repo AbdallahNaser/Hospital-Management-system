@@ -2,11 +2,13 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -47,6 +49,14 @@ class Handler extends ExceptionHandler
     {
         $code = $exception->getCode();
         $message = $exception->getMessage();
+
+        if ($exception instanceof AuthenticationException) {
+            $code = \Illuminate\Http\Response::HTTP_UNAUTHORIZED;
+            $message = $message ?: 'Unauthenticated.';
+        } elseif ($exception instanceof HttpExceptionInterface) {
+            $code = $exception->getStatusCode();
+        }
+
         if ($code < 100 || $code >= 600) {
             $code = \Illuminate\Http\Response::HTTP_INTERNAL_SERVER_ERROR;
         }

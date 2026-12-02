@@ -346,11 +346,7 @@ class AppointmentController extends AppBaseController
             ->get();
 
         if (request()->expectsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Upcoming appointments retrieved successfully.',
-                'data' => $appointments,
-            ], 200);
+            return response()->json($appointments, 200);
         }
 
         return $appointments;
@@ -544,8 +540,11 @@ class AppointmentController extends AppBaseController
     public function show(Appointment $appointment)
     {
         if (getLogInUser()->hasRole('doctor')) {
-            $doctor = Appointment::whereId($appointment->id)->whereDoctorId(getLogInUser()->doctor->id);
-            if (! $doctor->exists()) {
+            $loggedInDoctor = getLogInUser()->doctor;
+            $doctor = $loggedInDoctor
+                ? Appointment::whereId($appointment->id)->whereDoctorId($loggedInDoctor->id)
+                : null;
+            if (! $doctor || ! $doctor->exists()) {
                 if (request()->expectsJson()) {
                     return response()->json([
                         'success' => false,
@@ -595,7 +594,7 @@ class AppointmentController extends AppBaseController
             return response()->json([
                 'success' => true,
                 'message' => 'Appointment details retrieved successfully.',
-                'data' => $appointment['data'],
+                'appointment' => $appointment['data'],
                 'transactionStatus' => $appointment['transactionStatus'],
             ], 200);
         }
@@ -711,7 +710,7 @@ class AppointmentController extends AppBaseController
             return response()->json([
                 'success' => true,
                 'message' => 'Appointment details retrieved successfully.',
-                'data' => $appointment['data'],
+                'appointment' => $appointment['data'],
             ], 200);
         }
 
