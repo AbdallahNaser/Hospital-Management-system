@@ -27,6 +27,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Stripe\Exception\ApiErrorException;
 use Yajra\DataTables\Facades\DataTables;
 use App\Repositories\AppointmentRepository;
@@ -158,17 +159,52 @@ class AppointmentController extends AppBaseController
 
     // --------------------get appointments at a specific date --------------
 
-    function getDateAppointments($date)
-     {
+    public function getDateAppointments($date)
+    {
+        $user = Auth::guard('api')->user() ?? Auth::user();
 
-        $loggedInDoctorId = auth()->user()->doctor->id; // Assuming the authenticated user has a "doctor" relationship
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
 
-            // Retrieve appointments for the logged-in doctor for the specified date
-            $appointments = Appointment::where('doctor_id', $loggedInDoctorId)
-                ->whereDate('date', $date)
-                ->get();
-    
-            return $appointments;
+        $doctor = $user->doctor ?? Doctor::where('user_id', $user->id)->first();
+
+        if (! $doctor) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Doctor not found.',
+            ], 404);
+        }
+
+        $validator = Validator::make(
+            ['date' => $date],
+            ['date' => ['required', 'date', 'date_format:Y-m-d']]
+        );
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first('date'),
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $normalizedDate = Carbon::createFromFormat('Y-m-d', $date)->toDateString();
+
+        $appointments = $doctor->appointments()
+            ->with(['doctor.user', 'patient.user', 'services'])
+            ->whereDate('date', $normalizedDate)
+            ->orderBy('from_time', 'asc')
+            ->get();
+
+        if (request()->expectsJson()) {
+            return response()->json($appointments, 200);
+        }
+
+        return $appointments;
     }
     
 
@@ -189,34 +225,43 @@ class AppointmentController extends AppBaseController
 
     public function getAllComingAppointmentsForDoctor()
     {
-        // Step 2: Get the authenticated user
-        $user = Auth::user();
+        $user = Auth::guard('api')->user() ?? Auth::user();
 
-        if (!$user) {
-            // Handle the case where the user is not authenticated
+        if (! $user) {
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated.',
+                ], 401);
+            }
+
             return abort(401, 'Unauthorized');
         }
 
-        // Step 3: Retrieve the authenticated user's ID
-        $userId = $user->id;
+        $doctor = $user->doctor ?? Doctor::where('user_id', $user->id)->first();
 
-        // Step 4: Use the authenticated user's ID to find the doctor's ID
-        $doctor = Doctor::where('user_id', $userId)->first();
+        if (! $doctor) {
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Doctor not found.',
+                ], 404);
+            }
 
-        if (!$doctor) {
-            // Handle the case where a doctor with the user's ID is not found
             return abort(404, 'Doctor not found');
         }
 
-        // Step 5: Retrieve all coming appointments for the doctor
-        $currentDate = now();
+        $currentDate = Carbon::today()->toDateString();
 
         $appointments = $doctor->appointments()
-        ->where('date', '>', $currentDate->toDateString()) // Exclude today and earlier
-        ->get();
+            ->with(['doctor.user', 'patient.user', 'services'])
+            ->whereDate('date', '>', $currentDate)
+            ->orderBy('date', 'asc')
+            ->orderBy('from_time', 'asc')
+            ->get();
 
         if (request()->expectsJson()) {
-            return response()->json($appointments);
+            return response()->json($appointments, 200);
         }
 
         return $appointments;
