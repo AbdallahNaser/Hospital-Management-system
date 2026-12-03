@@ -35,8 +35,23 @@ class AuthenticatedSessionController extends Controller
                 'password' => $request->password,
             ];
             if (auth()->attempt($data)) {
-                $token = auth()->user()->createToken('abdallah')->accessToken;
-                return response()->json(['token' => $token], 200);
+                $user = auth()->user();
+                $token = $user->createToken('abdallah')->accessToken;
+
+                $response = [
+                    'token' => $token,
+                    'user_id' => $user->id,
+                ];
+
+                if ($user->doctor) {
+                    $response['doctor_id'] = $user->doctor->id;
+                }
+
+                if ($user->patient) {
+                    $response['patient_id'] = $user->patient->id;
+                }
+
+                return response()->json($response, 200);
             } else {
                 return response()->json(['error' => 'unathorised'], 401);
             }

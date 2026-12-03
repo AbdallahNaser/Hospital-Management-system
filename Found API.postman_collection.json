@@ -210,6 +210,9 @@
                   "    if (res.token) {",
                   "        pm.collectionVariables.set('token', res.token);",
                   "    }",
+                  "    if (res.patient_id) {",
+                  "        pm.collectionVariables.set('patient_id', String(res.patient_id));",
+                  "    }",
                   "}"
                 ]
               }
@@ -241,7 +244,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "loginpatient"]
             },
-            "description": "Logs in a patient and returns a Passport Bearer token (auto-saved to `{{token}}`)."
+            "description": "Logs in a patient and returns `token`, `user_id`, and `patient_id` (auto-saved to `{{token}}` and `{{patient_id}}`)."
           }
         },
         {
@@ -391,6 +394,9 @@
                   "    if (res.token) {",
                   "        pm.collectionVariables.set('token', res.token);",
                   "    }",
+                  "    if (res.doctor_id) {",
+                  "        pm.collectionVariables.set('doctor_id', String(res.doctor_id));",
+                  "    }",
                   "}"
                 ]
               }
@@ -422,7 +428,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "logindoctor"]
             },
-            "description": "Logs in a doctor (or admin) and returns a Passport Bearer token (auto-saved to `{{token}}`)."
+            "description": "Logs in a doctor (or admin) and returns `token`, `user_id`, and `doctor_id` (auto-saved to `{{token}}` and `{{doctor_id}}`)."
           }
         },
         {
