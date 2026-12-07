@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\Appointment;
+use App\Models\Service;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CreateAppointmentRequest extends FormRequest
 {
@@ -34,6 +36,12 @@ class CreateAppointmentRequest extends FormRequest
     public function rules()
     {
         $rules = Appointment::$rules;
+        $rules['service_id'] = [
+            'required',
+            'integer',
+            Rule::in(Service::CORE_SERVICE_IDS),
+            Rule::exists('services', 'id')->where('status', Service::ACTIVE),
+        ];
 
         return $rules;
     }
@@ -45,6 +53,8 @@ class CreateAppointmentRequest extends FormRequest
     {
         return [
             'service_id.required' => 'Service field is required.',
+            'service_id.in' => 'Selected service is not supported. Allowed service IDs are 1, 2, 3, and 4.',
+            'service_id.exists' => 'Selected service is inactive or does not exist.',
             'patient_id.required' => 'Patient field is required.',
             'from_time.required' => 'Please select appointment time slot.',
         ];

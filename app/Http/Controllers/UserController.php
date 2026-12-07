@@ -133,7 +133,7 @@ class UserController extends AppBaseController
             $doctor->assignRole('doctor');
             $doctor->address()->create($addressInputArray);
             $createDoctor = $doctor->doctor()->create($doctorArray);
-            $services = Service::all();
+            $services = Service::activeCore()->get();
 
             $createDoctor->services()->attach($services);
             $createDoctor->specializations()->sync($specialization);
@@ -563,9 +563,19 @@ class UserController extends AppBaseController
 
     public function doctorsWithActivatedService($serviceId)
     {
+        if (! Service::activeCore()->where('services.id', $serviceId)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Selected service is not available.',
+                'doctors' => [],
+            ], 422);
+        }
+
         $doctors = Doctor::with('user')
             ->whereHas('services', function ($query) use ($serviceId) {
-                $query->where('service_id', $serviceId)->where('activated', true);
+                $query->where('service_id', $serviceId)
+                    ->where('services.status', Service::ACTIVE)
+                    ->where('activated', true);
             })
             ->get();
 
@@ -580,63 +590,122 @@ class UserController extends AppBaseController
 
     public function neweditServices(Request $request, $doctorId)
     {
-        if (auth()->user()->doctor->id == $doctorId) {
+        $user = auth()->user();
 
-            $doctor = Doctor::findOrFail($doctorId);
-            $services = $doctor->services;
-
-            // Retrieve the doctor's services and additional data
-            $servicesData = $doctor->services->map(function ($service) {
-                return [
-                    'name' => $service->name,
-                    'activated' => $service->pivot->activated,
-                    'price' => $service->pivot->price,
-                ];
-            });
-
-            if (request()->expectsJson()) {
-                // Return a JSON response with doctor's name and services data
+        if (! $user || ($user->hasRole('doctor') && (! $user->doctor || (int) $user->doctor->id !== (int) $doctorId))) {
+            if ($request->expectsJson()) {
                 return response()->json([
-                    'doctor_name' => $doctor->user->first_name, // Assuming 'name' is the doctor's name field
-                    'services' => $servicesData,
-                ]);
-            } else {
-
-                return view('doctors.edit-services', compact('doctor', 'services', 'servicesData'));
+                    'success' => false,
+                    'message' => 'You are not authorized to access these services.',
+                ], 403);
             }
+
+            abort(403, 'Unauthorized');
         }
+
+        $doctor = Doctor::findOrFail($doctorId);
+        $services = $doctor->services()
+            ->whereIn('services.id', Service::CORE_SERVICE_IDS)
+            ->where('services.status', Service::ACTIVE)
+            ->orderBy('services.id', 'asc')
+            ->get();
+
+        // Retrieve the doctor's active core services and pivot data
+        $servicesData = $services->map(function ($service) {
+            return [
+                'id' => $service->id,
+                'key' => $service->service_key,
+                'name' => $service->name,
+                'activated' => (bool) $service->pivot->activated,
+                'price' => $service->pivot->price,
+            ];
+        })->values();
+
+        if (request()->expectsJson()) {
+            return response()->json([
+                'doctor_name' => $doctor->user->first_name,
+                'services' => $servicesData,
+            ]);
+        }
+
+        return view('doctors.edit-services', compact('doctor', 'services', 'servicesData'));
     }
 
 
 
     public function updateServices(Request $request, $doctorId)
     {
+        $user = auth()->user();
+
+        if (! $user || ($user->hasRole('doctor') && (! $user->doctor || (int) $user->doctor->id !== (int) $doctorId))) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You are not authorized to update these services.',
+                ], 403);
+            }
+
+            abort(403, 'Unauthorized');
+        }
+
         $doctor = Doctor::findOrFail($doctorId);
+        $requestedServices = $request->input('services');
 
-        // Validate and update the service activation status and price
-        foreach ($request->input('services') as $serviceId => $data) {
-            // Check if 'activated' key exists, otherwise, default to false
-            $activated = isset($data['activated']) ? $data['activated'] : false;
+        if (! is_array($requestedServices) || empty($requestedServices)) {
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The services field must be a non-empty object/array.',
+                ], 422);
+            }
 
-            // Check if 'price' key exists, otherwise, default to 0
-            $price = isset($data['price']) ? $data['price'] : 0;
+            return redirect()->back()->withErrors(['services' => 'Please select valid services.']);
+        }
 
-            // Use updateExistingPivot to update 'activated' and 'price' in the pivot table
-            $doctor->services()->updateExistingPivot($serviceId, [
+        $allowedServiceIds = Service::activeCore()->pluck('id')->all();
+
+        foreach ($requestedServices as $serviceId => $data) {
+            if (! in_array((int) $serviceId, $allowedServiceIds, true)) {
+                if (request()->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Service ID {$serviceId} is not supported or is inactive. Allowed service IDs are 1, 2, 3, and 4.",
+                    ], 422);
+                }
+
+                return redirect()->back()->withErrors(['services' => "Service ID {$serviceId} is not supported."]);
+            }
+        }
+
+        // Update activation status and price for each allowed core service
+        foreach ($requestedServices as $serviceId => $data) {
+            $activated = isset($data['activated']) ? (bool) $data['activated'] : false;
+            $price = (isset($data['price']) && $data['price'] !== '') ? $data['price'] : 0;
+
+            $doctor->services()->syncWithoutDetaching([
+                (int) $serviceId => [
+                    'activated' => $activated,
+                    'price' => $price,
+                ],
+            ]);
+
+            $doctor->services()->updateExistingPivot((int) $serviceId, [
                 'activated' => $activated,
                 'price' => $price,
             ]);
         }
-        $services = $doctor->services;
 
+        $services = $doctor->services()
+            ->whereIn('services.id', Service::CORE_SERVICE_IDS)
+            ->where('services.status', Service::ACTIVE)
+            ->orderBy('services.id', 'asc')
+            ->get();
 
         if (request()->expectsJson()) {
-            // If the request expects JSON, return a JSON response
             return response()->json(['message' => 'Services updated successfully']);
-        } else {
-            // If it's a web request, return a redirect response
-            return view('doctors.edit-services', compact('doctor', 'services'))->with('success', 'Services updated successfully');
         }
+
+        return view('doctors.edit-services', compact('doctor', 'services'))->with('success', 'Services updated successfully');
     }
 
 

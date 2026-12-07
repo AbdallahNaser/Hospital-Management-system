@@ -33,7 +33,7 @@ class FrontController extends AppBaseController
             $query->where('status', User::ACTIVE);
         })->latest()->take(10)->get()->pluck('user.full_name','id');
         $sliders = Slider::with('media')->first();
-        $frontMedicalServicesArray = Service::with('media')->whereStatus(Service::ACTIVE)->latest()->get()->toArray();
+        $frontMedicalServicesArray = Service::with('media')->activeCore()->get()->toArray();
         $frontMedicalServices = array_chunk($frontMedicalServicesArray, 2);
         $frontPatientTestimonials = FrontPatientTestimonial::with('media')->latest()->take(6)->get();
         $aboutExperience = Setting::where('key', 'about_experience')->first();
@@ -50,7 +50,7 @@ class FrontController extends AppBaseController
         $data = [];
         $data['doctorsCount'] = Doctor::with('user')->get()->where('user.status', true)->count();
         $data['patientsCount'] = Patient::get()->count();
-        $data['servicesCount'] = Service::whereStatus(true)->get()->count();
+        $data['servicesCount'] = Service::activeCore()->count();
         $data['specializationsCount'] = Specialization::get()->count();
         $clinicSchedules = ClinicSchedule::all();
         $setting = Setting::where('key', 'about_us_image')->first();
@@ -70,10 +70,10 @@ class FrontController extends AppBaseController
         $data = [];
         $serviceCategories = ServiceCategory::with('activatedServices')->withCount('services')->get();
         $setting = Setting::pluck('value', 'key')->toArray();
-        $services = Service::with('media')->whereStatus(Service::ACTIVE)->latest()->get();
+        $services = Service::with('media')->activeCore()->get();
         $data['doctorsCount'] = Doctor::with('user')->get()->where('user.status', true)->count();
         $data['patientsCount'] = Patient::get()->count();
-        $data['servicesCount'] = Service::whereStatus(true)->get()->count();
+        $data['servicesCount'] = Service::activeCore()->count();
         $data['specializationsCount'] = Specialization::get()->count();
 
         return view('fronts.medical_services', compact('serviceCategories', 'setting', 'services', 'data'));

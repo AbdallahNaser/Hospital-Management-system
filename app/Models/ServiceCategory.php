@@ -64,6 +64,9 @@ class ServiceCategory extends Model
 
     public function activatedServices(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasMany(Service::class, 'category_id')->where('status', Service::ACTIVE);
+        return $this->hasMany(Service::class, 'category_id')
+            ->whereIn('id', Service::CORE_SERVICE_IDS)
+            ->where('status', Service::ACTIVE)
+            ->orderBy('id', 'asc');
     }
 }

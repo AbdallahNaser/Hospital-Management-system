@@ -12,7 +12,7 @@ class ServiceTable extends LivewireTableComponent
     public bool $showButtonOnHeader = true;
     public string $buttonComponent = 'services.components.add_button';
     protected $listeners = ['refresh' => '$refresh','resetPage'];
-    public string $statusFilter = '';
+    public string $statusFilter = '1';
 
     public function configure(): void
     {

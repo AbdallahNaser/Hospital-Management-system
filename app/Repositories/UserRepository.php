@@ -81,7 +81,7 @@ class UserRepository extends BaseRepository
            
 
             $createDoctor = $doctor->doctor()->create($doctorArray);
-            $services = Service::all();
+            $services = Service::activeCore()->get();
             $createDoctor->services()->attach($services);
             $createDoctor->specializations()->sync($specialization);
             if (isset($input['profile']) && ! empty('profile')) {

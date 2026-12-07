@@ -1199,7 +1199,7 @@ private function isDoctor()
     public function serviceBookAppointment(Service $service)
     {
         $data = [];
-        $data['service'] = Service::whereStatus(Service::ACTIVE)->get()->pluck('name', 'id');
+        $data['service'] = Service::activeCore()->pluck('name', 'id');
         $data['service_id'] = $service['id'];
 
         return redirect()->route('medicalAppointment')->with(['data' => $data]);

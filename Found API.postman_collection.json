@@ -612,8 +612,30 @@
     },
     {
       "name": "3. Doctors & Search (Basics)",
-      "description": "Browse doctors, view details, search, filter by specialization or service, and check available time slots.",
+      "description": "Browse active services (1=Telemedicine, 2=Chat Medical, 3=Go Live, 4=Home Medical), doctors, search, filter, and check available time slots.",
       "item": [
+        {
+          "name": "List Active Services",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/services",
+              "host": ["{{base_url}}"],
+              "path": ["api", "services"]
+            },
+            "description": "Returns only the 4 active medical services matching Flutter IDs: `1` = Telemedicine (`telemed`), `2` = Chat Medical (`chatmed`), `3` = Go Live (`goLive`), `4` = Home Medical (`homemed`)."
+          }
+        },
         {
           "name": "List All Doctors",
           "request": {

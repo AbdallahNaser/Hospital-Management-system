@@ -21,6 +21,9 @@ Route::middleware('auth:api')->get('/user', function (Request $request) {
   return $request->user();
 });
 
+// Active medical services (IDs 1..4)
+Route::get('services', [App\Http\Controllers\ServiceController::class, 'apiIndex']);
+
 /* ------------------------Start register && login Patient-----------------------*/
 
 Route::post('registerpatient', [App\Http\Controllers\PatientController::class, 'store']);

@@ -312,7 +312,7 @@ class AppointmentRepository extends BaseRepository
         );
         $data['patients'] = Patient::with('user')->get()->pluck('user.full_name', 'id');
         $data['patientStatus'] = Appointment::PATIENT_STATUS;
-        $data['services'] = Service::whereStatus(Service::ACTIVE)->pluck('name', 'id');
+        $data['services'] = Service::activeCore()->pluck('name', 'id');
 
         if (request()->expectsJson()) {
             return response()->json($data);

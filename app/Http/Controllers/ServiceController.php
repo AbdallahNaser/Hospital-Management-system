@@ -112,12 +112,42 @@ class ServiceController extends AppBaseController
         return $this->sendSuccess(__('messages.flash.service_delete'));
     }
 
+    /**
+     * Return only the active core medical services for API clients (IDs 1..4).
+     *
+     * @return JsonResponse
+     */
+    public function apiIndex(): JsonResponse
+    {
+        $services = Service::activeCore()->get()->map(function (Service $service) {
+            return [
+                'id' => $service->id,
+                'key' => $service->service_key,
+                'name' => $service->name,
+                'charges' => $service->charges,
+                'status' => $service->status,
+                'short_description' => $service->short_description,
+                'icon' => $service->icon,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Active services retrieved successfully.',
+            'data' => $services,
+        ], 200);
+    }
+
     public function getService(Request $request)
     {
         $doctor_id = $request->appointmentDoctorId;
-        $service = Service::with('serviceDoctors')->whereHas('serviceDoctors', function ($q) use ($doctor_id) {
-            $q->where('doctor_id', $doctor_id)->whereStatus(Service::ACTIVE);
-        })->get();
+        $service = Service::activeCore()
+            ->with('serviceDoctors')
+            ->whereHas('doctors', function ($q) use ($doctor_id) {
+                $q->where('doctor_id', $doctor_id)
+                    ->where('service_doctor.activated', true);
+            })
+            ->get();
 
         return $this->sendResponse($service, __('messages.flash.retrieve'));
     }
@@ -129,7 +159,7 @@ class ServiceController extends AppBaseController
     public function getCharge(Request $request)
     {
         $chargeId = $request->chargeId;
-        $charge = Service::find($chargeId);
+        $charge = Service::activeCore()->find($chargeId);
 
         return $this->sendResponse($charge, __('messages.flash.retrieve'));
     }
@@ -140,9 +170,14 @@ class ServiceController extends AppBaseController
      */
     public function changeServiceStatus(Request $request)
     {
-        $status = Service::findOrFail($request->id);
-        $status->update(['status' => ! $status->status]);
+        $service = Service::findOrFail($request->id);
 
-        return $this->sendResponse($status, __('messages.flash.status_update'));
+        if (! $service->status && ! in_array((int) $service->id, Service::CORE_SERVICE_IDS, true)) {
+            return $this->sendError('Obsolete services cannot be activated.');
+        }
+
+        $service->update(['status' => ! $service->status]);
+
+        return $this->sendResponse($service, __('messages.flash.status_update'));
     }
 }

@@ -69,6 +69,48 @@ class Service extends Model implements HasMedia
 
     const DEACTIVE = 0;
 
+    const TELEMED_ID = 1;
+
+    const CHATMED_ID = 2;
+
+    const GO_LIVE_ID = 3;
+
+    const HOME_MED_ID = 4;
+
+    const CORE_SERVICE_IDS = [
+        self::TELEMED_ID,
+        self::CHATMED_ID,
+        self::GO_LIVE_ID,
+        self::HOME_MED_ID,
+    ];
+
+    const CORE_SERVICES = [
+        self::TELEMED_ID => [
+            'key' => 'telemed',
+            'name' => 'Telemedicine',
+            'short_description' => 'Online video medical consultation.',
+            'charges' => 500,
+        ],
+        self::CHATMED_ID => [
+            'key' => 'chatmed',
+            'name' => 'Chat Medical',
+            'short_description' => 'Text-based medical consultation.',
+            'charges' => 500,
+        ],
+        self::GO_LIVE_ID => [
+            'key' => 'goLive',
+            'name' => 'Go Live',
+            'short_description' => 'Live interactive medical session.',
+            'charges' => 500,
+        ],
+        self::HOME_MED_ID => [
+            'key' => 'homemed',
+            'name' => 'Home Medical',
+            'short_description' => 'In-home medical visit service.',
+            'charges' => 500,
+        ],
+    ];
+
     const STATUS = [
         self::ALL => 'All',
         self::ACTIVE => 'Active',
@@ -141,5 +183,28 @@ class Service extends Model implements HasMedia
     {
         return $this->belongsToMany(Doctor::class, 'service_doctor')
             ->withPivot('activated', 'price');
+    }
+
+    /**
+     * Restrict query to the four active core medical services (IDs 1..4).
+     *
+     * @param  Builder  $query
+     * @return Builder
+     */
+    public function scopeActiveCore(Builder $query): Builder
+    {
+        return $query->whereIn('services.id', self::CORE_SERVICE_IDS)
+            ->where('services.status', self::ACTIVE)
+            ->orderBy('services.id', 'asc');
+    }
+
+    /**
+     * Return the Flutter/API key for a core service (telemed, chatmed, goLive, homemed).
+     *
+     * @return string|null
+     */
+    public function getServiceKeyAttribute(): ?string
+    {
+        return self::CORE_SERVICES[$this->id]['key'] ?? null;
     }
 }
