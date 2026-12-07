@@ -637,6 +637,28 @@
           }
         },
         {
+          "name": "List All Specializations",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/allspecializations",
+              "host": ["{{base_url}}"],
+              "path": ["api", "allspecializations"]
+            },
+            "description": "Returns all medical specializations in the system."
+          }
+        },
+        {
           "name": "List All Doctors",
           "request": {
             "method": "GET",

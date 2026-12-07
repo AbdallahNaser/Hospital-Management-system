@@ -22,6 +22,22 @@ class SpecializationController extends AppBaseController
     }
 
     /**
+     * Return all specializations in the system for API clients.
+     *
+     * @return JsonResponse
+     */
+    public function allSpecializations(): JsonResponse
+    {
+        $specializations = Specialization::orderBy('id', 'asc')->get(['id', 'name', 'created_at', 'updated_at']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Specializations retrieved successfully.',
+            'data' => $specializations,
+        ], 200);
+    }
+
+    /**
      * Display a listing of the Specialization.
      *
      * @return Application|Factory|View

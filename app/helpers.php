@@ -411,11 +411,15 @@ function getCurrencyCode()
 function version()
 {
     if (config('app.is_version') == 'true') {
-        $composerFile = file_get_contents('../composer.json');
+        $composerPath = base_path('composer.json');
+        if (! file_exists($composerPath)) {
+            return '';
+        }
+        $composerFile = file_get_contents($composerPath);
         $composerData = json_decode($composerFile, true);
-        $currentVersion = $composerData['version'];
+        $currentVersion = $composerData['version'] ?? '';
 
-        return 'v'.$currentVersion;
+        return $currentVersion !== '' ? 'v'.$currentVersion : '';
     }
 }
 

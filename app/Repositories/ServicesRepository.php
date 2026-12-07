@@ -61,7 +61,7 @@ class ServicesRepository extends AppBaseController
             if (isset($input['doctors']) && ! empty($input['doctors'])) {
                 $services->serviceDoctors()->sync($input['doctors']);
             }
-            if (isset($input['icon']) && ! empty('icon')) {
+            if (isset($input['icon']) && ! empty($input['icon'])) {
                 $services->addMedia($input['icon'])->toMediaCollection(Service::ICON, config('app.media_disc'));
             }
             DB::commit();
@@ -84,10 +84,15 @@ class ServicesRepository extends AppBaseController
             DB::beginTransaction();
             $input['charges'] = str_replace(',', '', $input['charges']);
             $input['status'] = (isset($input['status'])) ? 1 : 0;
+            if (! in_array((int) $service->id, Service::CORE_SERVICE_IDS, true)) {
+                $input['status'] = 0;
+            }
             $service->update($input);
-            $service->serviceDoctors()->sync($input['doctors']);
+            if (isset($input['doctors'])) {
+                $service->serviceDoctors()->sync($input['doctors']);
+            }
 
-            if (isset($input['icon']) && ! empty('icon')) {
+            if (isset($input['icon']) && ! empty($input['icon'])) {
                 $service->clearMediaCollection(Service::ICON);
                 $service->media()->delete();
                 $service->addMedia($input['icon'])->toMediaCollection(Service::ICON, config('app.media_disc'));

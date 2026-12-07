@@ -102,6 +102,10 @@ class ServiceController extends AppBaseController
      */
     public function destroy(Service $service): JsonResponse
     {
+        if (in_array((int) $service->id, Service::CORE_SERVICE_IDS, true)) {
+            return $this->sendError('Core medical services cannot be deleted.');
+        }
+
         $checkRecord = Appointment::whereServiceId($service->id)->exists();
 
         if ($checkRecord) {

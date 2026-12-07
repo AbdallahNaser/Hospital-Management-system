@@ -46,16 +46,11 @@ class ServiceTable extends LivewireTableComponent
             Column::make(__('messages.common.name'), 'name')->view('services.components.name')
                 ->searchable()
                 ->sortable(),
-           /*
-            Column::make(__('messages.service.category'), 'serviceCategory.name')->view('services.components.category')
+            Column::make(__('messages.appointment.service_charge'), 'charges')->view('services.components.service_charge')
                 ->sortable()
                 ->searchable(),
-            Column::make(__('messages.appointment.service_charge'), 'charges')->view('services.components.service_charge')
-                ->sortable()->searchable(),
-         
-            Column::make(__('messages.common.action'),'id')->view('services.components.action'),
-            */
             Column::make(__('messages.doctor.status'), 'status')->view('services.components.status')->sortable(),
+            Column::make(__('messages.common.action'), 'id')->view('services.components.action'),
 
         ];
     }

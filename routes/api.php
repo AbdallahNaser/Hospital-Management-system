@@ -20,12 +20,15 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:api')->get('/user', [UserController::class, 'currentUser'])->name('user');
 
 // Active medical services (IDs 1..4)
-Route::get('services', [App\Http\Controllers\ServiceController::class, 'apiIndex']);
+Route::get('services', [App\Http\Controllers\ServiceController::class, 'apiIndex'])->name('services');
+
+// All specializations
+Route::get('allspecializations', [App\Http\Controllers\SpecializationController::class, 'allSpecializations'])->name('allspecializations');
 
 /* ------------------------Start register && login Patient-----------------------*/
 
-Route::post('registerpatient', [App\Http\Controllers\PatientController::class, 'store']);
-Route::post('loginpatient', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'store']);
+Route::post('registerpatient', [App\Http\Controllers\PatientController::class, 'store'])->name('registerpatient');
+Route::post('loginpatient', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'store'])->name('loginpatient');
 
 /* ------------------------End register && login Patient-----------------------*/
 
@@ -33,8 +36,8 @@ Route::post('loginpatient', [App\Http\Controllers\Auth\AuthenticatedSessionContr
 
 /* ------------------------Start register && login Doctor-----------------------*/
 
-Route::post('registerdoctor', [App\Http\Controllers\UserController::class, 'storeDoctor']);
-Route::post('logindoctor', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'store']);
+Route::post('registerdoctor', [App\Http\Controllers\UserController::class, 'storeDoctor'])->name('registerdoctor');
+Route::post('logindoctor', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'store'])->name('logindoctor');
 
 /* ------------------------End register && login Doctor-----------------------*/
 
@@ -43,13 +46,13 @@ Route::middleware('auth:api', 'xss', 'checkUserStatus')->group(function () {
 
 
 
-  Route::post('/update-password', [App\Http\Controllers\UserController::class,'updatePassword']);
+  Route::post('/update-password', [App\Http\Controllers\UserController::class,'updatePassword'])->name('update-password');
 
 
 
   
 //-------------------months analysis route--------------------
-Route::get('/monthsanalysis', [App\Http\Controllers\AppointmentController::class, 'getmonthsnumber']);
+Route::get('/monthsanalysis', [App\Http\Controllers\AppointmentController::class, 'getmonthsnumber'])->name('monthsanalysis');
 
 
 
@@ -57,13 +60,13 @@ Route::get('/monthsanalysis', [App\Http\Controllers\AppointmentController::class
 
 
   // Update profile 
-  Route::get('/profile/edit', [App\Http\Controllers\UserController::class, 'editProfile']);
-  Route::post('/profile/update', [App\Http\Controllers\UserController::class, 'updateProfile']);
+  Route::get('/profile/edit', [App\Http\Controllers\UserController::class, 'editProfile'])->name('profile.edit');
+  Route::post('/profile/update', [App\Http\Controllers\UserController::class, 'updateProfile'])->name('profile.update');
   //  Route::put('/change-user-password', [App\Http\Controllers\UserController::class, 'changePassword'])->name('user.changePassword');
   //   Route::put('/email-notification', [UserController::class, 'emailNotification'])->name('emailNotification');
 
   //---------------------------view all Doctors-------------------------------------------
-  Route::get('/doctorspatient', [App\Http\Controllers\ViewDoctorController::class, 'jsonindex']);
+  Route::get('/doctorspatient', [App\Http\Controllers\ViewDoctorController::class, 'jsonindex'])->name('doctorspatient');
 
   //---------------------show details of specific Doctor-------------------------------------
   Route::get('/doctorpatientdetails/{doctor}', [App\Http\Controllers\ViewDoctorController::class, 'show'])->name('doctorpatientdetails');
@@ -74,7 +77,7 @@ Route::get('/monthsanalysis', [App\Http\Controllers\AppointmentController::class
   Route::put('/doctors/{doctor}/update-services', [App\Http\Controllers\UserController::class, 'updateServices'])->name('doctor.update-services');
 
   //--------------------------filter Doctors services------------------------------------------
-  Route::get('/doctors/activated-service/{serviceId}', [App\Http\Controllers\UserController::class, 'doctorsWithActivatedService']);
+  Route::get('/doctors/activated-service/{serviceId}', [App\Http\Controllers\UserController::class, 'doctorsWithActivatedService'])->name('doctors.activated-service');
 
   //--------------------------filter Doctors specialization------------------------------------
   Route::get('/specializationfilter/{id}', [App\Http\Controllers\ViewDoctorController::class, 'jsonspecializationfilter'])->name('specializationfilter');
@@ -94,26 +97,26 @@ Route::get('/monthsanalysis', [App\Http\Controllers\AppointmentController::class
 
 
 
-  Route::get('getDrugsForAppointment/{appointmentid}', [App\Http\Controllers\NewPresController::class, 'getDrugsForAppointment']);
-  Route::get('pres/delete/{id}', [App\Http\Controllers\NewPresController::class, 'destroy']);
+  Route::get('getDrugsForAppointment/{appointmentid}', [App\Http\Controllers\NewPresController::class, 'getDrugsForAppointment'])->name('getDrugsForAppointment');
+  Route::get('pres/delete/{id}', [App\Http\Controllers\NewPresController::class, 'destroy'])->name('pres.delete');
 
 
 
   //-------------------------------Doctor Slots------------------------------------------------
 
   Route::resource('doctor-day', App\Http\Controllers\DoctorDayController::class);
-  Route::match(['get', 'post'], '/generatedoctortimedays/{doctor_id}/{selecteddate}', [App\Http\Controllers\DoctorDayController::class, 'generateTimeSlots']);
+  Route::match(['get', 'post'], '/generatedoctortimedays/{doctor_id}/{selecteddate}', [App\Http\Controllers\DoctorDayController::class, 'generateTimeSlots'])->name('generatedoctortimedays');
   // file upload for appointment
-  Route::post('upload', [App\Http\Controllers\PatientfileController::class, 'uploadFile']);
-  Route::get('appointmentfiles/{appointmentId}', [App\Http\Controllers\PatientfileController::class, 'showFilesForAppointment']);
-  Route::get('download/{appointmentId}/{fileId}', [App\Http\Controllers\PatientfileController::class, 'downloadFile']);
-  Route::get('image/{file}', [App\Http\Controllers\PatientfileController::class, 'displayImage']);
+  Route::post('upload', [App\Http\Controllers\PatientfileController::class, 'uploadFile'])->name('upload');
+  Route::get('appointmentfiles/{appointmentId}', [App\Http\Controllers\PatientfileController::class, 'showFilesForAppointment'])->name('appointmentfiles');
+  Route::get('download/{appointmentId}/{fileId}', [App\Http\Controllers\PatientfileController::class, 'downloadFile'])->name('download');
+  Route::get('image/{file}', [App\Http\Controllers\PatientfileController::class, 'displayImage'])->name('image');
 
 
 
 //-------------------------------------Logout----------------------------
 
-  Route::post('/logout', [App\Http\Controllers\UserController::class, 'logout']);
+  Route::post('/logout', [App\Http\Controllers\UserController::class, 'logout'])->name('logout');
 
 
 
