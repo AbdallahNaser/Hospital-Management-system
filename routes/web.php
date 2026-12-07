@@ -18,6 +18,7 @@ use App\Http\Controllers\PaypalController;
 use App\Http\Controllers\CountryController;
 use App\Http\Controllers\NewPresController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\PatientfileController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\CategoryController;
@@ -48,6 +49,7 @@ use App\Http\Controllers\AuthorizePaymentController;
 use App\Http\Controllers\LiveConsultationController;
 use App\Http\Controllers\PurchaseMedicineController;
 use Rap2hpoutre\LaravelLogViewer\LogViewerController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Front\FrontPatientTestimonialController;
 
@@ -148,17 +150,9 @@ Route::post(
     [AppointmentController::class, 'createGoogleEventForDoctor']
 )->name('createGoogleEventForDoctor');
 
-Route::get('/', function () {
-    return (!Auth::check()) ? Redirect::route('login') : Redirect::to(getDashboardURL());
-});
+Route::get('/', [AuthenticatedSessionController::class, 'redirectHome']);
 
-Route::get('/admin', function () {
-    return (!Auth::check()) ? Redirect::route('login') : Redirect::to(getDashboardURL());
-});
-
-Route::get('/login', function () {
-    return (!Auth::check()) ? view('auth.login') : Redirect::to(getDashboardURL());
-})->name('login');
+Route::get('/admin', [AuthenticatedSessionController::class, 'redirectHome']);
 
 Route::middleware('setLanguage')->group(function () {
     Route::get('/home', [FrontController::class, 'medical'])->name('medical');
@@ -199,9 +193,7 @@ Route::get(
 )->name('paystack.success');
 
 // paypal routes
-Route::get('/paypal-payment', function () {
-    return view('payments.paypal.index');
-})->name('paypal.index');
+Route::view('/paypal-payment', 'payments.paypal.index')->name('paypal.index');
 
 //RazorPay Route
 Route::post('razorpay-onboard', [RazorpayController::class, 'onBoard'])->name('razorpay.init');

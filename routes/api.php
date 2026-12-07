@@ -17,9 +17,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware('auth:api')->get('/user', function (Request $request) {
-  return $request->user();
-});
+Route::middleware('auth:api')->get('/user', [UserController::class, 'currentUser'])->name('user');
 
 // Active medical services (IDs 1..4)
 Route::get('services', [App\Http\Controllers\ServiceController::class, 'apiIndex']);
@@ -132,18 +130,18 @@ Route::prefix('doctors')->name('doctors.')->middleware('auth:api', 'xss', 'check
 
 
 
-  Route::post('/updateInvitationLink', [AppointmentController::class, 'updateInvitationLink']);
+  Route::post('/updateInvitationLink', [AppointmentController::class, 'updateInvitationLink'])->name('updateInvitationLink');
   
 
  //------------------------------update appointment status---------------------------
 
- Route::post('/updatepaymentstatus/{status}/{appointment_id}', [AppointmentController::class, 'updatepaymentstatus']);
+ Route::post('/updatepaymentstatus/{status}/{appointment_id}', [AppointmentController::class, 'updatepaymentstatus'])->name('updatepaymentstatus');
         
 
 
   
 //-------------------months analysis route for a specific doctor--------------------
-Route::get('/doctormonthsanalysis', [App\Http\Controllers\AppointmentController::class, 'getdoctormonthsnumber']);
+Route::get('/doctormonthsanalysis', [App\Http\Controllers\AppointmentController::class, 'getdoctormonthsnumber'])->name('doctormonthsanalysis');
 
 
 
@@ -180,7 +178,7 @@ Route::get('sumPayableAmountsDoctorMonthly', [App\Http\Controllers\DoctorDayCont
 
 
 //---------------------------------------Date's Appointments--------------------
-Route::get('dateappointments/{date}', [AppointmentController::class, 'getDateAppointments']); 
+Route::get('dateappointments/{date}', [AppointmentController::class, 'getDateAppointments'])->name('dateappointments'); 
 
 
 

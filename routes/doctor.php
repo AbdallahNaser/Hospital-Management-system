@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DoctorDayController;
 use App\Http\Controllers\DoctorSessionController;
 use App\Http\Controllers\GoogleCalendarController;
 use App\Http\Controllers\HolidayContoller;
@@ -44,8 +45,6 @@ Route::prefix('doctors')->name('doctors.')->middleware('auth', 'xss', 'checkUser
     Route::get('appointments', [AppointmentController::class, 'doctorAppointment'])->name('appointments');
     Route::get('appointments-calendar',
             [AppointmentController::class, 'doctorAppointmentCalendar'])->name('appointments.calendar');
-    Route::get('appointments/{appointment}',
-            [AppointmentController::class, 'appointmentDetail'])->name('appointment.detail');
     Route::get('appointment-pdf/{id}',
             [AppointmentController::class, 'appointmentPdf'])->name('appointmentPdf');
 
@@ -115,7 +114,7 @@ Route::prefix('doctors')->name('doctors.')->middleware('auth', 'xss', 'checkUser
     Route::get('appointments/{appointmentId}/prescription-create', [PrescriptionController::class, 'create'])->name('prescriptions.create');
     Route::get('appointments/{appointmentId}/prescription-edit/{prescription}', [PrescriptionController::class, 'edit'])->name('prescriptions.edit');
     Route::post('prescription-medicine', [PrescriptionController::class, 'prescreptionMedicineStore'])->name('prescription.medicine.store');
-    Route::post('prescriptions/{prescription}/active-deactive', [PrescriptionController::class, 'activeDeactiveStatus']);
+    Route::post('prescriptions/{prescription}/active-deactive', [PrescriptionController::class, 'activeDeactiveStatus'])->name('prescriptions.active-deactive');
     Route::get('prescription-medicine-show/{id}', [PrescriptionController::class, 'prescriptionMedicineShowFunction'])->name('prescription.medicine.show');
     Route::get('prescription-pdf/{id}', [PrescriptionController::class, 'convertToPDF'])->name('prescriptions.pdf');
 

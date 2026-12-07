@@ -743,6 +743,11 @@ class UserController extends AppBaseController
         return view('profile.change_password_modal');
     }
 
+    public function currentUser(Request $request)
+    {
+        return $request->user();
+    }
+
     public function logout(Request $request)
     {
         $request->user()->token()->revoke();

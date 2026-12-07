@@ -9,6 +9,11 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthenticatedSessionController extends Controller
 {
+    public function redirectHome()
+    {
+        return (! Auth::check()) ? redirect()->route('login') : redirect()->to(getDashboardURL());
+    }
+
     /**
      * Display the login view.
      *
